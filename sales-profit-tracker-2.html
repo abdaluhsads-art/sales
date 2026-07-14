@@ -1,0 +1,1455 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>دفتر المبيعات والأرباح</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;700;800&family=Tajawal:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#F4F6F3;
+    --surface:#FFFFFF;
+    --ink:#1B2B29;
+    --muted:#6C7A74;
+    --border:#E3E7E1;
+    --primary:#0F4A4D;
+    --primary-light:#176B6D;
+    --primary-dark:#0A3335;
+    --gold:#C08A28;
+    --gold-light:#E8B85A;
+    --red:#B2394A;
+    --red-bg:#FBEDEF;
+    --green:#1F7A4D;
+    --green-bg:#EAF6EE;
+    --radius:12px;
+    --shadow:0 1px 3px rgba(15,74,77,.08), 0 8px 24px rgba(15,74,77,.06);
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--bg);
+    color:var(--ink);
+    font-family:'Tajawal',sans-serif;
+    min-height:100vh;
+  }
+  h1,h2,h3,h4{font-family:'Cairo',sans-serif;margin:0;}
+  button{font-family:'Tajawal',sans-serif;cursor:pointer;}
+  input,select,textarea{font-family:'Tajawal',sans-serif;}
+
+  /* ---------- layout ---------- */
+  #app{display:flex;min-height:100vh;}
+  .sidebar{
+    width:236px;flex-shrink:0;background:linear-gradient(180deg,var(--primary-dark),var(--primary));
+    color:#EAF3F1;display:flex;flex-direction:column;padding:22px 0;position:sticky;top:0;height:100vh;
+  }
+  .brand{padding:0 20px 20px 20px;border-bottom:1px solid rgba(255,255,255,.12);margin-bottom:14px;}
+  .brand .logo{display:flex;align-items:center;gap:10px;}
+  .brand .coin{
+    width:34px;height:34px;border-radius:50%;background:radial-gradient(circle at 35% 30%,var(--gold-light),var(--gold));
+    display:flex;align-items:center;justify-content:center;font-family:'Cairo';font-weight:800;color:#3a2a05;font-size:15px;
+    box-shadow:inset 0 0 0 2px rgba(255,255,255,.35);
+  }
+  .brand h1{font-size:17px;color:#fff;}
+  .brand p{margin:2px 0 0;font-size:11.5px;color:#B9D3CE;}
+  nav.navlist{display:flex;flex-direction:column;gap:2px;padding:0 10px;flex:1;}
+  .navbtn{
+    display:flex;align-items:center;gap:10px;padding:11px 12px;border:none;background:transparent;color:#CFE3DF;
+    border-radius:9px;font-size:14.5px;text-align:right;width:100%;position:relative;transition:background .15s;
+  }
+  .navbtn .ic{font-size:16px;width:20px;text-align:center;}
+  .navbtn:hover{background:rgba(255,255,255,.07);color:#fff;}
+  .navbtn.active{background:rgba(255,255,255,.12);color:#fff;font-weight:700;}
+  .navbtn.active::before{
+    content:"";position:absolute;right:-10px;top:8px;bottom:8px;width:4px;background:var(--gold);border-radius:4px 0 0 4px;
+  }
+  .sidebar-foot{padding:14px 20px 0;font-size:11px;color:#8FB2AC;border-top:1px solid rgba(255,255,255,.1);margin-top:10px;}
+
+  main{flex:1;min-width:0;display:flex;flex-direction:column;}
+  .topbar{
+    background:var(--surface);border-bottom:1px solid var(--border);padding:16px 26px;
+    display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:5;
+  }
+  .topbar h2{font-size:20px;}
+  .topbar .sub{font-size:12.5px;color:var(--muted);margin-top:3px;}
+  .topbar .now{font-size:12.5px;color:var(--muted);}
+  .content{padding:22px 26px 60px;flex:1;}
+  .page{display:none;}
+  .page.active{display:block;animation:fadeIn .18s ease;}
+  @keyframes fadeIn{from{opacity:0;transform:translateY(4px);}to{opacity:1;transform:translateY(0);}}
+
+  .menu-toggle{display:none;background:var(--primary);color:#fff;border:none;border-radius:8px;padding:8px 10px;font-size:16px;}
+
+  /* ---------- cards & grid ---------- */
+  .grid{display:grid;gap:16px;}
+  .grid.cols-4{grid-template-columns:repeat(4,1fr);}
+  .grid.cols-3{grid-template-columns:repeat(3,1fr);}
+  .grid.cols-2{grid-template-columns:repeat(2,1fr);}
+  @media(max-width:1100px){.grid.cols-4{grid-template-columns:repeat(2,1fr);}.grid.cols-3{grid-template-columns:repeat(2,1fr);}}
+  @media(max-width:640px){.grid.cols-4,.grid.cols-3,.grid.cols-2{grid-template-columns:1fr;}}
+
+  .card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:18px;box-shadow:var(--shadow);}
+  .card h3{font-size:14px;}
+  .stat-card{position:relative;overflow:visible;padding-bottom:22px;}
+  .stat-card .label{font-size:12.5px;color:var(--muted);margin-bottom:8px;display:flex;align-items:center;gap:6px;}
+  .stat-card .value{font-family:'Cairo';font-size:24px;font-weight:800;}
+  .stat-card .value small{font-size:12px;font-weight:500;color:var(--muted);}
+  .stat-card.receipt::after{
+    content:"";position:absolute;left:0;right:0;bottom:-8px;height:16px;
+    background:radial-gradient(circle at 8px 0,transparent 8px,var(--bg) 9px) repeat-x;background-size:16px 16px;
+  }
+  .tone-teal{color:var(--primary);}
+  .tone-gold{color:var(--gold);}
+  .tone-green{color:var(--green);}
+  .tone-red{color:var(--red);}
+
+  .section-head{display:flex;align-items:center;justify-content:space-between;margin:26px 0 12px;}
+  .section-head h3{font-size:15.5px;}
+  .section-head:first-child{margin-top:0;}
+
+  /* ---------- buttons ---------- */
+  .btn{
+    border:1px solid var(--border);background:var(--surface);color:var(--ink);padding:9px 16px;border-radius:9px;
+    font-size:13.5px;font-weight:700;display:inline-flex;align-items:center;gap:6px;transition:.15s;
+  }
+  .btn:hover{border-color:var(--primary-light);}
+  .btn-primary{background:var(--primary);border-color:var(--primary);color:#fff;}
+  .btn-primary:hover{background:var(--primary-light);}
+  .btn-gold{background:var(--gold);border-color:var(--gold);color:#3a2a05;}
+  .btn-gold:hover{background:var(--gold-light);}
+  .btn-danger{background:var(--red-bg);border-color:#f0cdd3;color:var(--red);}
+  .btn-danger:hover{background:#f6dbe0;}
+  .btn-ghost{background:transparent;border-color:transparent;color:var(--primary);padding:6px 8px;}
+  .btn-sm{padding:6px 10px;font-size:12.5px;border-radius:7px;}
+  .btn-block{width:100%;justify-content:center;}
+  .btn[disabled]{opacity:.5;cursor:not-allowed;}
+
+  /* ---------- forms ---------- */
+  .field{display:flex;flex-direction:column;gap:6px;margin-bottom:14px;}
+  .field label{font-size:12.5px;color:var(--muted);font-weight:700;}
+  .field input,.field select,.field textarea{
+    border:1.5px solid var(--border);border-radius:9px;padding:10px 12px;font-size:14px;background:#fff;color:var(--ink);
+  }
+  .field input:focus,.field select:focus,.field textarea:focus{outline:none;border-color:var(--primary-light);}
+  .field .hint{font-size:11.5px;color:var(--muted);}
+  .row{display:flex;gap:14px;flex-wrap:wrap;}
+  .row > *{flex:1;min-width:150px;}
+  .form-card{max-width:640px;}
+
+  /* combobox */
+  .combo{position:relative;}
+  .combo-list{
+    position:absolute;top:calc(100% + 4px);right:0;left:0;background:#fff;border:1px solid var(--border);
+    border-radius:10px;box-shadow:var(--shadow);max-height:220px;overflow-y:auto;z-index:20;display:none;
+  }
+  .combo-list.open{display:block;}
+  .combo-item{padding:10px 12px;font-size:13.5px;display:flex;justify-content:space-between;gap:8px;cursor:pointer;border-bottom:1px solid var(--border);}
+  .combo-item:last-child{border-bottom:none;}
+  .combo-item:hover,.combo-item.hl{background:var(--bg);}
+  .combo-item .pn{font-weight:700;}
+  .combo-item .pm{font-size:11.5px;color:var(--muted);}
+  .combo-empty{padding:14px;font-size:13px;color:var(--muted);text-align:center;}
+  .selected-chip{
+    display:inline-flex;align-items:center;gap:8px;background:var(--green-bg);border:1px solid #cdeadb;color:var(--green);
+    padding:8px 12px;border-radius:9px;font-size:13px;font-weight:700;
+  }
+  .selected-chip button{background:none;border:none;color:var(--green);font-size:15px;line-height:1;}
+
+  .live-calc{display:flex;gap:14px;flex-wrap:wrap;margin:6px 0 18px;}
+  .live-box{flex:1;min-width:130px;background:var(--bg);border:1px dashed var(--border);border-radius:10px;padding:10px 12px;text-align:center;}
+  .live-box .l{font-size:11.5px;color:var(--muted);}
+  .live-box .v{font-family:'Cairo';font-weight:800;font-size:16px;margin-top:3px;}
+
+  /* ---------- tables ---------- */
+  .table-wrap{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;box-shadow:var(--shadow);}
+  table{width:100%;border-collapse:collapse;font-size:13.3px;}
+  thead th{
+    background:var(--bg);color:var(--muted);font-size:11.5px;text-transform:none;padding:11px 12px;text-align:right;
+    border-bottom:1px solid var(--border);white-space:nowrap;
+  }
+  tbody td{padding:11px 12px;border-bottom:1px solid var(--border);vertical-align:middle;}
+  tbody tr:last-child td{border-bottom:none;}
+  tbody tr:hover{background:#FAFBF9;}
+  .cell-num{font-family:'Cairo';font-weight:700;}
+  .badge{padding:3px 9px;border-radius:20px;font-size:11px;font-weight:700;}
+  .badge.green{background:var(--green-bg);color:var(--green);}
+  .badge.red{background:var(--red-bg);color:var(--red);}
+  .badge.gray{background:var(--bg);color:var(--muted);}
+  .empty-state{padding:42px 20px;text-align:center;color:var(--muted);}
+  .empty-state .ic{font-size:30px;margin-bottom:8px;}
+  .actions-cell{display:flex;gap:6px;}
+
+  .filters-bar{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;margin-bottom:14px;}
+  .filters-bar .field{margin-bottom:0;min-width:150px;}
+
+  /* tabs */
+  .tabs{display:flex;gap:6px;background:var(--bg);padding:5px;border-radius:10px;width:fit-content;margin-bottom:16px;}
+  .tab{border:none;background:transparent;padding:8px 16px;border-radius:8px;font-size:13.5px;font-weight:700;color:var(--muted);}
+  .tab.active{background:var(--surface);color:var(--primary);box-shadow:0 1px 2px rgba(0,0,0,.08);}
+
+  /* modal */
+  .modal-overlay{
+    position:fixed;inset:0;background:rgba(10,25,25,.45);display:none;align-items:center;justify-content:center;z-index:100;padding:16px;
+  }
+  .modal-overlay.open{display:flex;}
+  .modal{background:#fff;border-radius:14px;width:100%;max-width:480px;max-height:88vh;overflow-y:auto;box-shadow:0 20px 60px rgba(0,0,0,.3);}
+  .modal-head{padding:18px 20px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;}
+  .modal-head h3{font-size:16px;}
+  .modal-head button{background:none;border:none;font-size:18px;color:var(--muted);}
+  .modal-body{padding:20px;}
+  .modal-foot{padding:14px 20px;border-top:1px solid var(--border);display:flex;justify-content:flex-end;gap:8px;}
+
+  /* toast */
+  #toast-wrap{position:fixed;bottom:22px;left:22px;z-index:200;display:flex;flex-direction:column;gap:8px;}
+  .toast{
+    background:var(--primary-dark);color:#fff;padding:12px 18px;border-radius:10px;font-size:13.5px;box-shadow:0 8px 22px rgba(0,0,0,.25);
+    animation:slideUp .2s ease;display:flex;align-items:center;gap:8px;
+  }
+  .toast.err{background:var(--red);}
+  .toast.ok{background:var(--green);}
+  @keyframes slideUp{from{opacity:0;transform:translateY(8px);}to{opacity:1;transform:translateY(0);}}
+
+  .divider{height:1px;background:var(--border);margin:20px 0;}
+  .muted{color:var(--muted);}
+  .small{font-size:12px;}
+  .top-products li{display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid var(--border);font-size:13.5px;}
+  .top-products li:last-child{border-bottom:none;}
+  .top-products .rank{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;background:var(--bg);border-radius:50%;font-size:11px;font-weight:800;color:var(--primary);margin-left:8px;}
+
+  /* mobile */
+  @media(max-width:900px){
+    .sidebar{position:fixed;right:-260px;top:0;z-index:50;transition:right .2s;box-shadow:0 0 40px rgba(0,0,0,.3);}
+    .sidebar.open{right:0;}
+    .menu-toggle{display:inline-flex;}
+    .content{padding:16px;}
+    .topbar{padding:12px 16px;}
+  }
+
+  @media print{
+    .sidebar,.topbar,.no-print{display:none !important;}
+    #app{display:block;}
+    .content{padding:0;}
+    body{background:#fff;}
+    .page{display:none !important;}
+    .page.printing{display:block !important;}
+  }
+</style>
+</head>
+<body>
+
+<div id="app">
+  <aside class="sidebar" id="sidebar">
+    <div class="brand">
+      <div class="logo">
+        <div class="coin">ع</div>
+        <div>
+          <h1>دفتر المبيعات</h1>
+          <p>إدارة البيع والربح</p>
+        </div>
+      </div>
+    </div>
+    <nav class="navlist">
+      <button class="navbtn active" data-page="dashboard"><span class="ic">⌂</span> لوحة التحكم</button>
+      <button class="navbtn" data-page="sale"><span class="ic">＋</span> عملية بيع جديدة</button>
+      <button class="navbtn" data-page="products"><span class="ic">▤</span> المنتجات</button>
+      <button class="navbtn" data-page="sales"><span class="ic">≡</span> سجل المبيعات</button>
+      <button class="navbtn" data-page="promotions"><span class="ic">⚑</span> الترويج</button>
+      <button class="navbtn" data-page="expenses"><span class="ic">－</span> المصاريف</button>
+      <button class="navbtn" data-page="reports"><span class="ic">◔</span> التقارير</button>
+      <button class="navbtn" data-page="backup"><span class="ic">⇅</span> النسخ الاحتياطي</button>
+    </nav>
+    <div class="sidebar-foot">جميع البيانات محفوظة تلقائياً على حسابك</div>
+  </aside>
+
+  <main>
+    <div class="topbar">
+      <div style="display:flex;align-items:center;gap:10px;">
+        <button class="menu-toggle" id="menuToggle">☰</button>
+        <div>
+          <h2 id="pageTitle">لوحة التحكم</h2>
+          <div class="sub" id="pageSub">نظرة عامة سريعة على أعمالك</div>
+        </div>
+      </div>
+      <div class="now" id="nowClock"></div>
+    </div>
+
+    <div class="content">
+
+      <!-- DASHBOARD -->
+      <section class="page active" id="page-dashboard">
+        <div class="grid cols-4" id="dashCards"></div>
+
+        <div class="section-head"><h3>آخر العمليات</h3><button class="btn btn-sm" data-page="sales">عرض الكل</button></div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>التاريخ</th><th>الزبون</th><th>المنتج</th><th>الكمية</th><th>سعر البيع</th><th>الربح</th></tr></thead>
+            <tbody id="recentSalesBody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- NEW SALE -->
+      <section class="page" id="page-sale">
+        <div class="card form-card">
+          <h3 style="margin-bottom:16px;">تسجيل عملية بيع</h3>
+          <form id="saleForm">
+            <div class="field">
+              <label>اسم الزبون <span class="muted">(اختياري)</span></label>
+              <input type="text" id="saleCustomer" placeholder="زبون نقدي">
+            </div>
+
+            <div class="field combo">
+              <label>المنتج *</label>
+              <div id="productChipArea"></div>
+              <input type="text" id="productSearch" placeholder="اكتب للبحث عن منتج..." autocomplete="off">
+              <div class="combo-list" id="productDropdown"></div>
+              <div class="hint">لا يوجد المنتج؟ <a href="#" id="goAddProduct" style="color:var(--primary);font-weight:700;">أضفه من صفحة المنتجات</a></div>
+            </div>
+
+            <div class="row">
+              <div class="field">
+                <label>الكمية *</label>
+                <input type="number" id="saleQty" value="1" min="0.01" step="any">
+              </div>
+              <div class="field">
+                <label>سعر البيع للوحدة *</label>
+                <input type="number" id="salePrice" placeholder="0" min="0" step="any">
+              </div>
+            </div>
+
+            <div class="live-calc">
+              <div class="live-box"><div class="l">الإجمالي</div><div class="v tone-teal" id="calcTotal">0</div></div>
+              <div class="live-box"><div class="l">التكلفة</div><div class="v tone-red" id="calcCost">0</div></div>
+              <div class="live-box"><div class="l">الربح المتوقع</div><div class="v tone-green" id="calcProfit">0</div></div>
+            </div>
+
+            <div class="row">
+              <div class="field">
+                <label>تاريخ ووقت البيع</label>
+                <input type="datetime-local" id="saleDate">
+              </div>
+              <div class="field">
+                <label>مصدر البيع <span class="muted">(اختياري)</span></label>
+                <select id="saleCampaign"><option value="">بدون حملة — بيع مباشر</option></select>
+              </div>
+            </div>
+
+            <div class="field">
+              <label>ملاحظات <span class="muted">(اختياري)</span></label>
+              <input type="text" id="saleNotes" placeholder="مثال: خصم خاص، دفعة آجلة...">
+            </div>
+
+            <button type="submit" class="btn btn-primary btn-block">حفظ عملية البيع</button>
+          </form>
+        </div>
+      </section>
+
+      <!-- PRODUCTS -->
+      <section class="page" id="page-products">
+        <div class="grid cols-2" style="align-items:start;">
+          <div class="card">
+            <h3 style="margin-bottom:16px;">إضافة منتج جديد</h3>
+            <form id="productForm">
+              <div class="field">
+                <label>اسم المنتج *</label>
+                <input type="text" id="prodName" placeholder="مثال: قميص قطن أزرق">
+              </div>
+              <div class="row">
+                <div class="field">
+                  <label>سعر التكلفة (الشراء) *</label>
+                  <input type="number" id="prodCost" placeholder="0" min="0" step="any">
+                </div>
+                <div class="field">
+                  <label>الكمية المتوفرة <span class="muted">(اختياري)</span></label>
+                  <input type="number" id="prodStock" placeholder="اتركه فارغاً = غير محدود" min="0" step="any">
+                </div>
+              </div>
+              <button type="submit" class="btn btn-primary btn-block">إضافة المنتج</button>
+            </form>
+          </div>
+          <div class="card">
+            <h3>ملاحظة</h3>
+            <p class="small muted">سعر التكلفة هو سعر شراء المنتج، ويُستخدم لحساب أرباحك تلقائياً. أما سعر البيع فيُحدَّد لكل عملية بيع بشكل منفصل عند تسجيلها، بما يمنحك حرية التسعير حسب الزبون أو الكمية أو العروض.</p>
+            <p class="small muted">إذا تركت حقل "الكمية المتوفرة" فارغاً، سيتم اعتبار المنتج بمخزون غير محدود ولن يتم تتبعه.</p>
+          </div>
+        </div>
+
+        <div class="section-head"><h3>قائمة المنتجات</h3><input type="text" id="productFilterInput" placeholder="بحث عن منتج..." style="max-width:220px;border:1.5px solid var(--border);border-radius:9px;padding:8px 12px;font-size:13.5px;"></div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>المنتج</th><th>سعر التكلفة</th><th>المخزون</th><th>تاريخ الإضافة</th><th>إجراءات</th></tr></thead>
+            <tbody id="productsBody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- SALES LOG -->
+      <section class="page" id="page-sales">
+        <div class="filters-bar">
+          <div class="field"><label>من تاريخ</label><input type="date" id="fltFrom"></div>
+          <div class="field"><label>إلى تاريخ</label><input type="date" id="fltTo"></div>
+          <div class="field"><label>بحث (زبون / منتج)</label><input type="text" id="fltSearch" placeholder="اكتب للبحث..."></div>
+          <div class="field"><label>المصدر</label><select id="fltCampaign"><option value="">الكل</option><option value="__direct__">مباشر (بدون حملة)</option></select></div>
+          <button class="btn btn-sm" id="fltReset">تصفية جديدة</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>التاريخ</th><th>الزبون</th><th>المنتج</th><th>الكمية</th><th>سعر البيع</th><th>الإجمالي</th><th>الربح</th><th>المصدر</th><th>ملاحظات</th><th>إجراءات</th></tr></thead>
+            <tbody id="salesBody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- PROMOTIONS / CAMPAIGNS -->
+      <section class="page" id="page-promotions">
+        <div class="grid cols-4" id="campaignSummaryCards"></div>
+
+        <div class="section-head"><h3>إضافة حملة إعلانية</h3></div>
+        <div class="grid cols-2" style="align-items:start;">
+          <div class="card">
+            <form id="campaignForm">
+              <div class="field">
+                <label>اسم الحملة *</label>
+                <input type="text" id="campName" placeholder="مثال: إعلان فيسبوك - عرض الصيف">
+              </div>
+              <div class="row">
+                <div class="field">
+                  <label>المنصة الإعلانية <span class="muted">(اختياري)</span></label>
+                  <select id="campPlatform">
+                    <option value="">غير محدد</option>
+                    <option value="فيسبوك">فيسبوك</option>
+                    <option value="انستغرام">انستغرام</option>
+                    <option value="تيك توك">تيك توك</option>
+                    <option value="سناب شات">سناب شات</option>
+                    <option value="جوجل">جوجل</option>
+                    <option value="أخرى">أخرى</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label>تكلفة الحملة *</label>
+                  <input type="number" id="campCost" placeholder="0" min="0" step="any">
+                </div>
+              </div>
+              <div class="row">
+                <div class="field">
+                  <label>تاريخ البداية</label>
+                  <input type="date" id="campStart">
+                </div>
+                <div class="field">
+                  <label>تاريخ النهاية <span class="muted">(اختياري)</span></label>
+                  <input type="date" id="campEnd">
+                </div>
+              </div>
+              <div class="field">
+                <label>ملاحظات <span class="muted">(اختياري)</span></label>
+                <input type="text" id="campNotes" placeholder="تفاصيل إضافية عن الحملة...">
+              </div>
+              <button type="submit" class="btn btn-primary btn-block">إضافة الحملة</button>
+            </form>
+          </div>
+          <div class="card">
+            <h3>كيف تُحسب النتائج؟</h3>
+            <p class="small muted">عند تسجيل عملية بيع، اختر الحملة الإعلانية التي جاء منها الزبون في حقل "مصدر البيع". سيقوم الموقع تلقائياً بربط تلك المبيعات بالحملة وحساب:</p>
+            <p class="small muted">• <strong>الربح قبل الخصم</strong>: إجمالي أرباح المبيعات المرتبطة بالحملة (قبل حسم تكلفة الإعلان).</p>
+            <p class="small muted">• <strong>الربح بعد الخصم</strong>: الربح بعد طرح تكلفة الحملة نفسها — وهو صافي ما كسبته فعلياً من الإعلان.</p>
+            <p class="small muted">• <strong>ROI</strong> = (الربح بعد الخصم ÷ تكلفة الحملة) × 100. كلما ارتفعت النسبة، كانت الحملة أكثر جدوى.</p>
+            <p class="small muted">• <strong>تكلفة العملية الواحدة</strong> = تكلفة الحملة ÷ عدد عمليات البيع الناتجة عنها.</p>
+          </div>
+        </div>
+
+        <div class="section-head"><h3>الحملات الإعلانية</h3></div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>الحملة</th><th>المنصة</th><th>الحالة</th><th>التكلفة</th><th>عمليات البيع</th><th>الكمية المباعة</th><th>الربح قبل الخصم</th><th>الربح بعد الخصم</th><th>ROI</th><th>تكلفة العملية</th><th>إجراءات</th></tr></thead>
+            <tbody id="campaignsBody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- EXPENSES -->
+      <section class="page" id="page-expenses">
+        <div class="grid cols-2" style="align-items:start;">
+          <div class="card">
+            <h3 style="margin-bottom:16px;">إضافة مصروف</h3>
+            <form id="expenseForm">
+              <div class="field">
+                <label>الوصف *</label>
+                <input type="text" id="expDesc" placeholder="مثال: إيجار المحل، نقل بضاعة...">
+              </div>
+              <div class="row">
+                <div class="field">
+                  <label>المبلغ *</label>
+                  <input type="number" id="expAmount" placeholder="0" min="0" step="any">
+                </div>
+                <div class="field">
+                  <label>التاريخ</label>
+                  <input type="date" id="expDate">
+                </div>
+              </div>
+              <button type="submit" class="btn btn-primary btn-block">حفظ المصروف</button>
+            </form>
+          </div>
+          <div class="card">
+            <h3>لماذا تسجيل المصاريف؟</h3>
+            <p class="small muted">الربح الحقيقي لعملك هو صافي الربح: أرباح المبيعات ناقص المصاريف التشغيلية (إيجار، نقل، فواتير...). أضف مصاريفك هنا لتظهر محسوبة تلقائياً ضمن التقارير.</p>
+          </div>
+        </div>
+        <div class="section-head"><h3>سجل المصاريف</h3></div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>التاريخ</th><th>الوصف</th><th>المبلغ</th><th>إجراءات</th></tr></thead>
+            <tbody id="expensesBody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- REPORTS -->
+      <section class="page" id="page-reports">
+        <div class="tabs no-print" id="reportTabs">
+          <button class="tab active" data-r="day">يومي</button>
+          <button class="tab" data-r="week">أسبوعي</button>
+          <button class="tab" data-r="month">شهري</button>
+          <button class="tab" data-r="custom">فترة مخصصة</button>
+        </div>
+
+        <div class="filters-bar no-print" id="reportControls"></div>
+
+        <div id="reportOutput"></div>
+
+        <div class="no-print" style="display:flex;gap:10px;margin-top:16px;">
+          <button class="btn btn-gold" id="btnPrintReport">🖨 طباعة التقرير</button>
+          <button class="btn" id="btnCsvReport">⬇ تصدير CSV</button>
+        </div>
+      </section>
+
+      <!-- BACKUP -->
+      <section class="page" id="page-backup">
+        <div class="grid cols-2" style="align-items:start;">
+          <div class="card">
+            <h3 style="margin-bottom:10px;">تصدير نسخة احتياطية</h3>
+            <p class="small muted">احفظ نسخة من جميع بياناتك (المنتجات، المبيعات، المصاريف) على جهازك كملف واحد.</p>
+            <button class="btn btn-primary btn-block" id="btnExportJson" style="margin-top:10px;">⬇ تنزيل نسخة احتياطية (JSON)</button>
+          </div>
+          <div class="card">
+            <h3 style="margin-bottom:10px;">استيراد نسخة احتياطية</h3>
+            <p class="small muted">استيراد ملف نسخة احتياطية سابق. تنبيه: سيتم استبدال كل بياناتك الحالية بالكامل.</p>
+            <input type="file" id="importFile" accept="application/json" style="margin-top:10px;">
+          </div>
+        </div>
+
+        <div class="grid cols-2" style="align-items:start;margin-top:16px;">
+          <div class="card">
+            <h3 style="margin-bottom:10px;">إعدادات عامة</h3>
+            <div class="field">
+              <label>رمز العملة</label>
+              <input type="text" id="settingsCurrency" placeholder="د.ع">
+            </div>
+            <button class="btn btn-primary" id="btnSaveSettings">حفظ الإعدادات</button>
+          </div>
+          <div class="card">
+            <h3 style="margin-bottom:10px;color:var(--red);">منطقة الخطر</h3>
+            <p class="small muted">حذف جميع البيانات نهائياً (المنتجات، المبيعات، المصاريف). لا يمكن التراجع عن هذا الإجراء.</p>
+            <button class="btn btn-danger" id="btnResetAll" style="margin-top:10px;">🗑 حذف جميع البيانات</button>
+          </div>
+        </div>
+      </section>
+
+    </div>
+  </main>
+</div>
+
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal">
+    <div class="modal-head"><h3 id="modalTitle">تعديل</h3><button id="modalClose">✕</button></div>
+    <div class="modal-body" id="modalBody"></div>
+    <div class="modal-foot" id="modalFoot"></div>
+  </div>
+</div>
+
+<div id="toast-wrap"></div>
+
+<script>
+/* ================= STATE ================= */
+let products = [];
+let sales = [];
+let expenses = [];
+let campaigns = [];
+let settings = { currency: 'د.ع' };
+let selectedProductId = null;
+let editingSaleId = null;
+let editingProductId = null;
+let editingCampaignId = null;
+let currentReportType = 'day';
+
+const WEEKDAYS = ['الأحد','الإثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
+
+/* ================= STORAGE ================= */
+async function safeGet(key, fallback){
+  try{
+    const r = await window.storage.get(key, false);
+    return r && r.value ? JSON.parse(r.value) : fallback;
+  }catch(e){ return fallback; }
+}
+async function persist(key, value){
+  try{
+    const r = await window.storage.set(key, JSON.stringify(value), false);
+    if(!r) toast('تعذّر حفظ البيانات، حاول مجدداً','err');
+  }catch(e){ toast('حدث خطأ أثناء الحفظ','err'); }
+}
+async function loadAll(){
+  products = await safeGet('stk_products', []);
+  sales = await safeGet('stk_sales', []);
+  expenses = await safeGet('stk_expenses', []);
+  campaigns = await safeGet('stk_campaigns', []);
+  settings = await safeGet('stk_settings', {currency:'د.ع'});
+  document.getElementById('settingsCurrency').value = settings.currency || 'د.ع';
+  renderAll();
+}
+function saveProducts(){ return persist('stk_products', products); }
+function saveSales(){ return persist('stk_sales', sales); }
+function saveExpenses(){ return persist('stk_expenses', expenses); }
+function saveCampaigns(){ return persist('stk_campaigns', campaigns); }
+function saveSettings(){ return persist('stk_settings', settings); }
+
+/* ================= HELPERS ================= */
+function uid(){ return Date.now().toString(36)+Math.random().toString(36).slice(2,8); }
+function fmt(n){
+  n = Number(n)||0;
+  return n.toLocaleString('en-US',{maximumFractionDigits:2});
+}
+function money(n){ return fmt(n) + ' ' + (settings.currency || 'د.ع'); }
+function toast(msg, type){
+  const t = document.createElement('div');
+  t.className = 'toast' + (type==='err'?' err':type==='ok'?' ok':'');
+  t.textContent = msg;
+  document.getElementById('toast-wrap').appendChild(t);
+  setTimeout(()=>t.remove(), 3200);
+}
+function todayStr(){ return new Date().toISOString().slice(0,10); }
+function nowLocalInputValue(){
+  const d = new Date();
+  d.setMinutes(d.getMinutes()-d.getTimezoneOffset());
+  return d.toISOString().slice(0,16);
+}
+function startOfDay(d){ const x=new Date(d); x.setHours(0,0,0,0); return x; }
+function endOfDay(d){ const x=new Date(d); x.setHours(23,59,59,999); return x; }
+function startOfWeek(d){ // Saturday = start of week
+  const x = startOfDay(d);
+  const day = x.getDay(); // 0=Sun..6=Sat
+  const diff = (day+1)%7; // days since Saturday
+  x.setDate(x.getDate()-diff);
+  return x;
+}
+function endOfWeek(d){ const s = startOfWeek(d); const e = new Date(s); e.setDate(e.getDate()+6); return endOfDay(e); }
+function startOfMonth(d){ const x=new Date(d.getFullYear(), d.getMonth(),1); return startOfDay(x); }
+function endOfMonth(d){ const x=new Date(d.getFullYear(), d.getMonth()+1,0); return endOfDay(x); }
+function fmtDateDisplay(iso){
+  const d = new Date(iso);
+  const dd = String(d.getDate()).padStart(2,'0');
+  const mm = String(d.getMonth()+1).padStart(2,'0');
+  const yy = d.getFullYear();
+  const hh = String(d.getHours()).padStart(2,'0');
+  const mi = String(d.getMinutes()).padStart(2,'0');
+  return `${dd}/${mm}/${yy} - ${hh}:${mi}`;
+}
+function fmtDateOnly(iso){
+  const d = new Date(iso);
+  return `${String(d.getDate()).padStart(2,'0')}/${String(d.getMonth()+1).padStart(2,'0')}/${d.getFullYear()}`;
+}
+function escapeHtml(s){
+  return String(s??'').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+function downloadBlob(content, filename, mime){
+  const blob = new Blob([content], {type:mime});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = filename;
+  document.body.appendChild(a); a.click(); a.remove();
+  URL.revokeObjectURL(url);
+}
+
+/* ================= NAVIGATION ================= */
+const pageTitles = {
+  dashboard: ['لوحة التحكم','نظرة عامة سريعة على أعمالك'],
+  sale: ['عملية بيع جديدة','سجّل عملية بيع وحدد سعر البيع الآن'],
+  products: ['المنتجات','أضف منتجاتك وحدد أسعار التكلفة'],
+  sales: ['سجل المبيعات','كل عمليات البيع مع إمكانية التعديل والحذف'],
+  promotions: ['الترويج والحملات الإعلانية','أضف حملاتك الإعلانية وتابع عائدها على الاستثمار (ROI)'],
+  expenses: ['المصاريف','تتبع مصاريف التشغيل لحساب صافي الربح'],
+  reports: ['التقارير','تقارير يومية وأسبوعية وشهرية ومخصصة'],
+  backup: ['النسخ الاحتياطي','تصدير واستيراد بياناتك بكل حرية'],
+};
+function switchPage(page){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.getElementById('page-'+page).classList.add('active');
+  document.querySelectorAll('.navbtn').forEach(b=>b.classList.toggle('active', b.dataset.page===page));
+  document.getElementById('pageTitle').textContent = pageTitles[page][0];
+  document.getElementById('pageSub').textContent = pageTitles[page][1];
+  document.getElementById('sidebar').classList.remove('open');
+  if(page==='reports') renderReport();
+  if(page==='sale'){ document.getElementById('saleDate').value = nowLocalInputValue(); }
+  if(page==='promotions') renderCampaigns();
+}
+document.querySelectorAll('.navbtn').forEach(b=>b.addEventListener('click', ()=>switchPage(b.dataset.page)));
+document.getElementById('menuToggle').addEventListener('click', ()=>document.getElementById('sidebar').classList.toggle('open'));
+
+/* ================= CLOCK ================= */
+function tickClock(){
+  const d = new Date();
+  document.getElementById('nowClock').textContent = WEEKDAYS[d.getDay()]+'، '+fmtDateOnly(d)+' - '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
+}
+tickClock(); setInterval(tickClock, 30000);
+
+/* ================= RENDER ALL ================= */
+function renderAll(){
+  renderDashboard();
+  renderProducts();
+  renderSalesTable();
+  renderExpenses();
+  refreshProductDropdown();
+  refreshCampaignSelects();
+  if(document.getElementById('page-promotions').classList.contains('active')) renderCampaigns();
+  if(document.getElementById('page-reports').classList.contains('active')) renderReport();
+}
+
+/* ================= DASHBOARD ================= */
+function computeTotals(list){
+  let revenue=0, cost=0;
+  list.forEach(s=>{ revenue += s.price*s.qty; cost += s.cost*s.qty; });
+  return { revenue, cost, profit: revenue-cost, count: list.length };
+}
+function expensesInRange(from, to){
+  return expenses.filter(e=>{ const d=new Date(e.date+'T12:00:00'); return d>=from && d<=to; }).reduce((a,e)=>a+Number(e.amount),0);
+}
+function renderDashboard(){
+  const now = new Date();
+  const dToday = computeTotals(sales.filter(s=>new Date(s.date)>=startOfDay(now)&&new Date(s.date)<=endOfDay(now)));
+  const dWeek = computeTotals(sales.filter(s=>new Date(s.date)>=startOfWeek(now)&&new Date(s.date)<=endOfWeek(now)));
+  const dMonth = computeTotals(sales.filter(s=>new Date(s.date)>=startOfMonth(now)&&new Date(s.date)<=endOfMonth(now)));
+  const dAll = computeTotals(sales);
+  const expToday = expensesInRange(startOfDay(now), endOfDay(now));
+
+  const cards = [
+    {label:'مبيعات اليوم', main: money(dToday.revenue), sub:`${dToday.count} عملية · ربح ${money(dToday.profit)}`, tone:'teal', receipt:true},
+    {label:'صافي ربح اليوم', main: money(dToday.profit-expToday), sub:`بعد خصم مصاريف اليوم`, tone:'gold', receipt:true},
+    {label:'مبيعات هذا الأسبوع', main: money(dWeek.revenue), sub:`${dWeek.count} عملية · ربح ${money(dWeek.profit)}`, tone:'teal'},
+    {label:'مبيعات هذا الشهر', main: money(dMonth.revenue), sub:`${dMonth.count} عملية · ربح ${money(dMonth.profit)}`, tone:'green'},
+  ];
+  document.getElementById('dashCards').innerHTML = cards.map(c=>`
+    <div class="card stat-card ${c.receipt?'receipt':''}">
+      <div class="label">${c.label}</div>
+      <div class="value tone-${c.tone}">${c.main}</div>
+      <div class="hint" style="margin-top:6px;">${c.sub}</div>
+    </div>
+  `).join('');
+
+  const recent = [...sales].sort((a,b)=>new Date(b.date)-new Date(a.date)).slice(0,6);
+  const body = document.getElementById('recentSalesBody');
+  if(recent.length===0){
+    body.innerHTML = `<tr><td colspan="6"><div class="empty-state"><div class="ic">🧾</div>لا توجد عمليات بيع بعد. ابدأ بتسجيل أول عملية بيع.</div></td></tr>`;
+  } else {
+    body.innerHTML = recent.map(s=>`
+      <tr>
+        <td>${fmtDateDisplay(s.date)}</td>
+        <td>${escapeHtml(s.customer||'زبون نقدي')}</td>
+        <td>${escapeHtml(s.productName)}</td>
+        <td class="cell-num">${fmt(s.qty)}</td>
+        <td class="cell-num">${money(s.price)}</td>
+        <td class="cell-num tone-green">${money((s.price-s.cost)*s.qty)}</td>
+      </tr>
+    `).join('');
+  }
+}
+
+/* ================= PRODUCTS ================= */
+document.getElementById('productForm').addEventListener('submit', e=>{
+  e.preventDefault();
+  const name = document.getElementById('prodName').value.trim();
+  const cost = parseFloat(document.getElementById('prodCost').value);
+  const stockRaw = document.getElementById('prodStock').value;
+  if(!name){ toast('الرجاء إدخال اسم المنتج','err'); return; }
+  if(isNaN(cost) || cost<0){ toast('الرجاء إدخال سعر تكلفة صحيح','err'); return; }
+  products.push({
+    id: uid(), name, cost,
+    stock: stockRaw===''? null : parseFloat(stockRaw),
+    createdAt: new Date().toISOString()
+  });
+  saveProducts();
+  document.getElementById('productForm').reset();
+  renderProducts(); refreshProductDropdown();
+  toast('تمت إضافة المنتج بنجاح','ok');
+});
+
+function renderProducts(filterText){
+  const body = document.getElementById('productsBody');
+  filterText = (filterText||'').trim().toLowerCase();
+  let list = [...products].sort((a,b)=>new Date(b.createdAt)-new Date(a.createdAt));
+  if(filterText) list = list.filter(p=>p.name.toLowerCase().includes(filterText));
+  if(list.length===0){
+    body.innerHTML = `<tr><td colspan="5"><div class="empty-state"><div class="ic">📦</div>لا توجد منتجات مطابقة.</div></td></tr>`;
+    return;
+  }
+  body.innerHTML = list.map(p=>`
+    <tr>
+      <td><strong>${escapeHtml(p.name)}</strong></td>
+      <td class="cell-num">${money(p.cost)}</td>
+      <td>${p.stock===null||p.stock===undefined?'<span class="badge gray">غير محدود</span>':`<span class="badge ${p.stock<=0?'red':'green'}">${fmt(p.stock)}</span>`}</td>
+      <td class="small muted">${fmtDateOnly(p.createdAt)}</td>
+      <td class="actions-cell">
+        <button class="btn btn-sm" onclick="openEditProduct('${p.id}')">تعديل</button>
+        <button class="btn btn-sm btn-danger" onclick="deleteProduct('${p.id}')">حذف</button>
+      </td>
+    </tr>
+  `).join('');
+}
+document.getElementById('productFilterInput').addEventListener('input', e=>renderProducts(e.target.value));
+
+function openEditProduct(id){
+  const p = products.find(x=>x.id===id); if(!p) return;
+  editingProductId = id;
+  document.getElementById('modalTitle').textContent = 'تعديل المنتج';
+  document.getElementById('modalBody').innerHTML = `
+    <div class="field"><label>اسم المنتج</label><input type="text" id="editProdName" value="${escapeHtml(p.name)}"></div>
+    <div class="row">
+      <div class="field"><label>سعر التكلفة</label><input type="number" id="editProdCost" value="${p.cost}" min="0" step="any"></div>
+      <div class="field"><label>الكمية المتوفرة</label><input type="number" id="editProdStock" value="${p.stock===null?'':p.stock}" min="0" step="any" placeholder="غير محدود"></div>
+    </div>
+  `;
+  document.getElementById('modalFoot').innerHTML = `
+    <button class="btn" onclick="closeModal()">إلغاء</button>
+    <button class="btn btn-primary" onclick="saveEditProduct()">حفظ التعديلات</button>
+  `;
+  openModal();
+}
+function saveEditProduct(){
+  const p = products.find(x=>x.id===editingProductId); if(!p) return;
+  const name = document.getElementById('editProdName').value.trim();
+  const cost = parseFloat(document.getElementById('editProdCost').value);
+  const stockRaw = document.getElementById('editProdStock').value;
+  if(!name || isNaN(cost) || cost<0){ toast('بيانات غير صحيحة','err'); return; }
+  p.name = name; p.cost = cost; p.stock = stockRaw===''? null : parseFloat(stockRaw);
+  saveProducts(); renderProducts(); refreshProductDropdown();
+  closeModal(); toast('تم حفظ التعديلات','ok');
+}
+function deleteProduct(id){
+  confirmDialog('حذف المنتج', 'هل أنت متأكد من حذف هذا المنتج؟ لن يؤثر ذلك على المبيعات السابقة المسجلة به.', ()=>{
+    products = products.filter(p=>p.id!==id);
+    saveProducts(); renderProducts(); refreshProductDropdown();
+    toast('تم حذف المنتج','ok');
+  });
+}
+
+/* ================= CAMPAIGNS ================= */
+document.getElementById('campStart').value = todayStr();
+document.getElementById('campaignForm').addEventListener('submit', e=>{
+  e.preventDefault();
+  const name = document.getElementById('campName').value.trim();
+  const cost = parseFloat(document.getElementById('campCost').value);
+  if(!name){ toast('الرجاء إدخال اسم الحملة','err'); return; }
+  if(isNaN(cost) || cost<0){ toast('الرجاء إدخال تكلفة صحيحة للحملة','err'); return; }
+  campaigns.push({
+    id: uid(), name,
+    platform: document.getElementById('campPlatform').value,
+    cost,
+    start: document.getElementById('campStart').value || todayStr(),
+    end: document.getElementById('campEnd').value || null,
+    notes: document.getElementById('campNotes').value.trim(),
+    createdAt: new Date().toISOString()
+  });
+  saveCampaigns();
+  document.getElementById('campaignForm').reset();
+  document.getElementById('campStart').value = todayStr();
+  renderCampaigns(); refreshCampaignSelects();
+  toast('تمت إضافة الحملة بنجاح','ok');
+});
+
+function refreshCampaignSelects(){
+  const saleSel = document.getElementById('saleCampaign');
+  const fltSel = document.getElementById('fltCampaign');
+  const prevSale = saleSel.value, prevFlt = fltSel.value;
+  const opts = campaigns.map(c=>`<option value="${c.id}">${escapeHtml(c.name)}</option>`).join('');
+  saleSel.innerHTML = `<option value="">بدون حملة — بيع مباشر</option>` + opts;
+  fltSel.innerHTML = `<option value="">الكل</option><option value="__direct__">مباشر (بدون حملة)</option>` + opts;
+  if(campaigns.find(c=>c.id===prevSale)) saleSel.value = prevSale;
+  if(prevFlt==='__direct__' || campaigns.find(c=>c.id===prevFlt)) fltSel.value = prevFlt;
+}
+
+function computeCampaignStats(campaignId){
+  const list = sales.filter(s=>s.campaignId===campaignId);
+  let revenue=0, cost=0, qty=0;
+  list.forEach(s=>{ revenue += s.price*s.qty; cost += s.cost*s.qty; qty += s.qty; });
+  const grossProfit = revenue-cost;
+  const campaign = campaigns.find(c=>c.id===campaignId);
+  const campCost = campaign? campaign.cost : 0;
+  const netProfit = grossProfit - campCost;
+  const roi = campCost>0 ? (netProfit/campCost)*100 : null;
+  const cpa = list.length>0 ? campCost/list.length : null;
+  return { list, revenue, cost, qty, grossProfit, netProfit, roi, cpa, count:list.length };
+}
+function campaignStatus(c){
+  const today = todayStr();
+  if(c.end && c.end < today) return {label:'منتهية', tone:'red'};
+  if(c.start > today) return {label:'مجدولة', tone:'gray'};
+  return {label:'نشطة', tone:'green'};
+}
+function renderCampaigns(){
+  let totalCost=0, totalGross=0, totalNet=0;
+  campaigns.forEach(c=>{ const st=computeCampaignStats(c.id); totalCost+=c.cost; totalGross+=st.grossProfit; totalNet+=st.netProfit; });
+  const overallRoi = totalCost>0 ? (totalNet/totalCost)*100 : null;
+  document.getElementById('campaignSummaryCards').innerHTML = `
+    <div class="card stat-card"><div class="label">عدد الحملات</div><div class="value tone-teal">${campaigns.length}</div></div>
+    <div class="card stat-card"><div class="label">إجمالي الإنفاق الإعلاني</div><div class="value tone-red">${money(totalCost)}</div></div>
+    <div class="card stat-card"><div class="label">الربح الناتج قبل الخصم</div><div class="value tone-teal">${money(totalGross)}</div></div>
+    <div class="card stat-card"><div class="label">صافي العائد بعد الخصم</div><div class="value ${totalNet>=0?'tone-green':'tone-red'}">${money(totalNet)}</div><div class="hint" style="margin-top:6px;">${overallRoi===null?'—':'ROI الإجمالي: '+Math.round(overallRoi)+'%'}</div></div>
+  `;
+
+  const body = document.getElementById('campaignsBody');
+  if(campaigns.length===0){
+    body.innerHTML = `<tr><td colspan="11"><div class="empty-state"><div class="ic">📣</div>لا توجد حملات إعلانية بعد. أضف أول حملة لمتابعة عائدها.</div></td></tr>`;
+    return;
+  }
+  const sorted = [...campaigns].sort((a,b)=>new Date(b.createdAt)-new Date(a.createdAt));
+  body.innerHTML = sorted.map(c=>{
+    const st = computeCampaignStats(c.id);
+    const status = campaignStatus(c);
+    return `
+    <tr>
+      <td><strong>${escapeHtml(c.name)}</strong><div class="small muted">${fmtDateOnly(c.start+'T12:00:00')}${c.end? ' — '+fmtDateOnly(c.end+'T12:00:00'):' — مستمرة'}</div></td>
+      <td>${c.platform? escapeHtml(c.platform) : '<span class="muted small">—</span>'}</td>
+      <td><span class="badge ${status.tone}">${status.label}</span></td>
+      <td class="cell-num tone-red">${money(c.cost)}</td>
+      <td class="cell-num">${st.count}</td>
+      <td class="cell-num">${fmt(st.qty)}</td>
+      <td class="cell-num tone-teal">${money(st.grossProfit)}</td>
+      <td class="cell-num ${st.netProfit>=0?'tone-green':'tone-red'}">${money(st.netProfit)}</td>
+      <td class="cell-num">${st.roi===null?'—':Math.round(st.roi)+'%'}</td>
+      <td class="cell-num">${st.cpa===null?'—':money(st.cpa)}</td>
+      <td class="actions-cell">
+        <button class="btn btn-sm" onclick="viewCampaignDetails('${c.id}')">التفاصيل</button>
+        <button class="btn btn-sm" onclick="openEditCampaign('${c.id}')">تعديل</button>
+        <button class="btn btn-sm btn-danger" onclick="deleteCampaign('${c.id}')">حذف</button>
+      </td>
+    </tr>`;
+  }).join('');
+}
+function viewCampaignDetails(id){
+  const c = campaigns.find(x=>x.id===id); if(!c) return;
+  const st = computeCampaignStats(id);
+  document.getElementById('modalTitle').textContent = 'تفاصيل حملة: '+c.name;
+  const rows = st.list.length===0 ? `<tr><td colspan="5"><div class="empty-state small">لا توجد عمليات بيع مرتبطة بهذه الحملة بعد.</div></td></tr>` :
+    [...st.list].sort((a,b)=>new Date(b.date)-new Date(a.date)).map(s=>`
+      <tr><td class="small">${fmtDateDisplay(s.date)}</td><td>${escapeHtml(s.customer||'زبون نقدي')}</td><td>${escapeHtml(s.productName)}</td><td class="cell-num">${fmt(s.qty)}</td><td class="cell-num tone-green">${money((s.price-s.cost)*s.qty)}</td></tr>
+    `).join('');
+  document.getElementById('modalBody').innerHTML = `
+    <div class="live-calc" style="margin-top:0;">
+      <div class="live-box"><div class="l">عمليات البيع</div><div class="v">${st.count}</div></div>
+      <div class="live-box"><div class="l">الربح بعد الخصم</div><div class="v ${st.netProfit>=0?'tone-green':'tone-red'}">${money(st.netProfit)}</div></div>
+      <div class="live-box"><div class="l">ROI</div><div class="v">${st.roi===null?'—':Math.round(st.roi)+'%'}</div></div>
+    </div>
+    <div class="table-wrap"><table><thead><tr><th>التاريخ</th><th>الزبون</th><th>المنتج</th><th>الكمية</th><th>الربح</th></tr></thead><tbody>${rows}</tbody></table></div>
+  `;
+  document.getElementById('modalFoot').innerHTML = `<button class="btn btn-primary" onclick="closeModal()">إغلاق</button>`;
+  openModal();
+}
+function openEditCampaign(id){
+  const c = campaigns.find(x=>x.id===id); if(!c) return;
+  editingCampaignId = id;
+  document.getElementById('modalTitle').textContent = 'تعديل الحملة';
+  const platforms = ['','فيسبوك','انستغرام','تيك توك','سناب شات','جوجل','أخرى'];
+  document.getElementById('modalBody').innerHTML = `
+    <div class="field"><label>اسم الحملة</label><input type="text" id="editCampName" value="${escapeHtml(c.name)}"></div>
+    <div class="row">
+      <div class="field"><label>المنصة</label><select id="editCampPlatform">${platforms.map(p=>`<option value="${p}" ${p===c.platform?'selected':''}>${p||'غير محدد'}</option>`).join('')}</select></div>
+      <div class="field"><label>التكلفة</label><input type="number" id="editCampCost" value="${c.cost}" min="0" step="any"></div>
+    </div>
+    <div class="row">
+      <div class="field"><label>تاريخ البداية</label><input type="date" id="editCampStart" value="${c.start}"></div>
+      <div class="field"><label>تاريخ النهاية</label><input type="date" id="editCampEnd" value="${c.end||''}"></div>
+    </div>
+    <div class="field"><label>ملاحظات</label><input type="text" id="editCampNotes" value="${escapeHtml(c.notes||'')}"></div>
+  `;
+  document.getElementById('modalFoot').innerHTML = `
+    <button class="btn" onclick="closeModal()">إلغاء</button>
+    <button class="btn btn-primary" onclick="saveEditCampaign()">حفظ التعديلات</button>
+  `;
+  openModal();
+}
+function saveEditCampaign(){
+  const c = campaigns.find(x=>x.id===editingCampaignId); if(!c) return;
+  const name = document.getElementById('editCampName').value.trim();
+  const cost = parseFloat(document.getElementById('editCampCost').value);
+  if(!name || isNaN(cost) || cost<0){ toast('بيانات غير صحيحة','err'); return; }
+  c.name=name; c.platform=document.getElementById('editCampPlatform').value; c.cost=cost;
+  c.start = document.getElementById('editCampStart').value || c.start;
+  c.end = document.getElementById('editCampEnd').value || null;
+  c.notes = document.getElementById('editCampNotes').value.trim();
+  saveCampaigns(); renderCampaigns(); refreshCampaignSelects();
+  closeModal(); toast('تم حفظ التعديلات','ok');
+}
+function deleteCampaign(id){
+  confirmDialog('حذف الحملة', 'هل أنت متأكد من حذف هذه الحملة؟ ستبقى المبيعات المسجلة كما هي لكنها لن تُحتسب ضمن أي حملة بعد الحذف.', ()=>{
+    campaigns = campaigns.filter(c=>c.id!==id);
+    sales.forEach(s=>{ if(s.campaignId===id){ s.campaignId=null; } });
+    saveCampaigns(); saveSales(); renderCampaigns(); refreshCampaignSelects(); renderSalesTable();
+    toast('تم حذف الحملة','ok');
+  });
+}
+
+/* ================= SALE FORM: product combo ================= */
+const productSearch = document.getElementById('productSearch');
+const productDropdown = document.getElementById('productDropdown');
+
+function refreshProductDropdown(){
+  if(selectedProductId && !products.find(p=>p.id===selectedProductId)){
+    selectedProductId = null; renderSelectedChip();
+  }
+}
+function filterProducts(q){
+  q = (q||'').trim().toLowerCase();
+  let list = products;
+  if(q) list = list.filter(p=>p.name.toLowerCase().includes(q));
+  return list.slice(0,30);
+}
+function renderDropdown(list){
+  if(products.length===0){
+    productDropdown.innerHTML = `<div class="combo-empty">لا توجد منتجات مضافة بعد — أضف منتجاً أولاً</div>`;
+  } else if(list.length===0){
+    productDropdown.innerHTML = `<div class="combo-empty">لا توجد نتائج مطابقة</div>`;
+  } else {
+    productDropdown.innerHTML = list.map(p=>`
+      <div class="combo-item" data-id="${p.id}">
+        <span class="pn">${escapeHtml(p.name)}</span>
+        <span class="pm">تكلفة ${money(p.cost)}${p.stock!==null&&p.stock!==undefined? ' · متوفر '+fmt(p.stock):''}</span>
+      </div>
+    `).join('');
+  }
+  productDropdown.classList.add('open');
+}
+productSearch.addEventListener('focus', ()=>renderDropdown(filterProducts(productSearch.value)));
+productSearch.addEventListener('input', ()=>renderDropdown(filterProducts(productSearch.value)));
+productDropdown.addEventListener('click', e=>{
+  const item = e.target.closest('.combo-item');
+  if(!item) return;
+  selectedProductId = item.dataset.id;
+  productSearch.value='';
+  productDropdown.classList.remove('open');
+  renderSelectedChip();
+  updateLiveCalc();
+});
+document.addEventListener('click', e=>{
+  if(!e.target.closest('.combo')) productDropdown.classList.remove('open');
+});
+function renderSelectedChip(){
+  const area = document.getElementById('productChipArea');
+  const p = products.find(x=>x.id===selectedProductId);
+  if(!p){ area.innerHTML=''; productSearch.style.display='block'; return; }
+  productSearch.style.display='none';
+  area.innerHTML = `<span class="selected-chip">${escapeHtml(p.name)} — تكلفة ${money(p.cost)} <button type="button" onclick="clearSelectedProduct()">✕</button></span>`;
+}
+function clearSelectedProduct(){ selectedProductId=null; renderSelectedChip(); productSearch.style.display='block'; productSearch.focus(); updateLiveCalc(); }
+document.getElementById('goAddProduct').addEventListener('click', e=>{ e.preventDefault(); switchPage('products'); });
+
+function updateLiveCalc(){
+  const p = products.find(x=>x.id===selectedProductId);
+  const qty = parseFloat(document.getElementById('saleQty').value)||0;
+  const price = parseFloat(document.getElementById('salePrice').value)||0;
+  const cost = p? p.cost : 0;
+  document.getElementById('calcTotal').textContent = money(qty*price);
+  document.getElementById('calcCost').textContent = money(qty*cost);
+  document.getElementById('calcProfit').textContent = money(qty*(price-cost));
+}
+document.getElementById('saleQty').addEventListener('input', updateLiveCalc);
+document.getElementById('salePrice').addEventListener('input', updateLiveCalc);
+
+document.getElementById('saleForm').addEventListener('submit', e=>{
+  e.preventDefault();
+  const p = products.find(x=>x.id===selectedProductId);
+  const qty = parseFloat(document.getElementById('saleQty').value);
+  const price = parseFloat(document.getElementById('salePrice').value);
+  const dateVal = document.getElementById('saleDate').value;
+  if(!p){ toast('الرجاء اختيار منتج من القائمة','err'); return; }
+  if(!qty || qty<=0){ toast('الرجاء إدخال كمية صحيحة','err'); return; }
+  if(isNaN(price) || price<0){ toast('الرجاء إدخال سعر بيع صحيح','err'); return; }
+
+  if(p.stock!==null && p.stock!==undefined && p.stock-qty<0){
+    toast('تنبيه: الكمية المطلوبة أكبر من المخزون المتوفر، تم الحفظ رغم ذلك','err');
+  }
+  if(p.stock!==null && p.stock!==undefined){ p.stock = Math.round((p.stock-qty)*100)/100; saveProducts(); renderProducts(); }
+
+  const campaignId = document.getElementById('saleCampaign').value || null;
+  const campaign = campaignId ? campaigns.find(c=>c.id===campaignId) : null;
+
+  sales.push({
+    id: uid(),
+    customer: document.getElementById('saleCustomer').value.trim(),
+    productId: p.id,
+    productName: p.name,
+    cost: p.cost,
+    price, qty,
+    date: dateVal? new Date(dateVal).toISOString() : new Date().toISOString(),
+    notes: document.getElementById('saleNotes').value.trim(),
+    campaignId: campaign? campaign.id : null,
+    campaignName: campaign? campaign.name : null
+  });
+  saveSales();
+
+  document.getElementById('saleForm').reset();
+  clearSelectedProduct();
+  document.getElementById('saleQty').value=1;
+  document.getElementById('saleDate').value = nowLocalInputValue();
+  document.getElementById('saleCampaign').value = '';
+  updateLiveCalc();
+  renderDashboard(); renderSalesTable(); renderCampaigns();
+  toast('تم تسجيل عملية البيع بنجاح','ok');
+});
+
+/* ================= SALES TABLE ================= */
+function getFilteredSales(){
+  const from = document.getElementById('fltFrom').value;
+  const to = document.getElementById('fltTo').value;
+  const q = document.getElementById('fltSearch').value.trim().toLowerCase();
+  const camp = document.getElementById('fltCampaign').value;
+  return sales.filter(s=>{
+    if(from && new Date(s.date) < startOfDay(new Date(from+'T12:00:00'))) return false;
+    if(to && new Date(s.date) > endOfDay(new Date(to+'T12:00:00'))) return false;
+    if(q && !(s.customer||'').toLowerCase().includes(q) && !s.productName.toLowerCase().includes(q)) return false;
+    if(camp==='__direct__' && s.campaignId) return false;
+    if(camp && camp!=='__direct__' && s.campaignId!==camp) return false;
+    return true;
+  }).sort((a,b)=>new Date(b.date)-new Date(a.date));
+}
+function renderSalesTable(){
+  const list = getFilteredSales();
+  const body = document.getElementById('salesBody');
+  if(list.length===0){
+    body.innerHTML = `<tr><td colspan="10"><div class="empty-state"><div class="ic">🧾</div>لا توجد عمليات بيع مطابقة.</div></td></tr>`;
+    return;
+  }
+  body.innerHTML = list.map(s=>`
+    <tr>
+      <td class="small">${fmtDateDisplay(s.date)}</td>
+      <td>${escapeHtml(s.customer||'زبون نقدي')}</td>
+      <td>${escapeHtml(s.productName)}</td>
+      <td class="cell-num">${fmt(s.qty)}</td>
+      <td class="cell-num">${money(s.price)}</td>
+      <td class="cell-num">${money(s.price*s.qty)}</td>
+      <td class="cell-num tone-green">${money((s.price-s.cost)*s.qty)}</td>
+      <td>${s.campaignId? `<span class="badge gray">${escapeHtml(s.campaignName||'حملة محذوفة')}</span>` : '<span class="badge green">مباشر</span>'}</td>
+      <td class="small muted">${escapeHtml(s.notes||'—')}</td>
+      <td class="actions-cell">
+        <button class="btn btn-sm" onclick="openEditSale('${s.id}')">تعديل</button>
+        <button class="btn btn-sm btn-danger" onclick="deleteSale('${s.id}')">حذف</button>
+      </td>
+    </tr>
+  `).join('');
+}
+['fltFrom','fltTo','fltSearch','fltCampaign'].forEach(id=>document.getElementById(id).addEventListener('input', renderSalesTable));
+document.getElementById('fltReset').addEventListener('click', ()=>{
+  document.getElementById('fltFrom').value=''; document.getElementById('fltTo').value=''; document.getElementById('fltSearch').value=''; document.getElementById('fltCampaign').value='';
+  renderSalesTable();
+});
+
+function openEditSale(id){
+  const s = sales.find(x=>x.id===id); if(!s) return;
+  editingSaleId = id;
+  document.getElementById('modalTitle').textContent = 'تعديل عملية البيع';
+  const options = products.map(p=>`<option value="${p.id}" ${p.id===s.productId?'selected':''}>${escapeHtml(p.name)} (تكلفة ${money(p.cost)})</option>`).join('');
+  document.getElementById('modalBody').innerHTML = `
+    <div class="field"><label>اسم الزبون</label><input type="text" id="editSaleCustomer" value="${escapeHtml(s.customer||'')}"></div>
+    <div class="field"><label>المنتج</label><select id="editSaleProduct">${options}</select></div>
+    <div class="row">
+      <div class="field"><label>الكمية</label><input type="number" id="editSaleQty" value="${s.qty}" min="0.01" step="any"></div>
+      <div class="field"><label>سعر البيع</label><input type="number" id="editSalePrice" value="${s.price}" min="0" step="any"></div>
+    </div>
+    <div class="field"><label>التاريخ والوقت</label><input type="datetime-local" id="editSaleDate" value="${new Date(new Date(s.date).getTime()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,16)}"></div>
+    <div class="field"><label>مصدر البيع</label><select id="editSaleCampaign"><option value="">بدون حملة — بيع مباشر</option>${campaigns.map(c=>`<option value="${c.id}" ${c.id===s.campaignId?'selected':''}>${escapeHtml(c.name)}</option>`).join('')}</select></div>
+    <div class="field"><label>ملاحظات</label><input type="text" id="editSaleNotes" value="${escapeHtml(s.notes||'')}"></div>
+  `;
+  document.getElementById('modalFoot').innerHTML = `
+    <button class="btn" onclick="closeModal()">إلغاء</button>
+    <button class="btn btn-primary" onclick="saveEditSale()">حفظ التعديلات</button>
+  `;
+  openModal();
+}
+function saveEditSale(){
+  const s = sales.find(x=>x.id===editingSaleId); if(!s) return;
+  const newProductId = document.getElementById('editSaleProduct').value;
+  const newQty = parseFloat(document.getElementById('editSaleQty').value);
+  const newPrice = parseFloat(document.getElementById('editSalePrice').value);
+  const newDate = document.getElementById('editSaleDate').value;
+  if(!newQty || newQty<=0 || isNaN(newPrice) || newPrice<0){ toast('بيانات غير صحيحة','err'); return; }
+
+  const oldProduct = products.find(p=>p.id===s.productId);
+  if(oldProduct && oldProduct.stock!==null && oldProduct.stock!==undefined){
+    oldProduct.stock = Math.round((oldProduct.stock + s.qty)*100)/100;
+  }
+  const newProduct = products.find(p=>p.id===newProductId);
+  if(newProduct && newProduct.stock!==null && newProduct.stock!==undefined){
+    newProduct.stock = Math.round((newProduct.stock - newQty)*100)/100;
+  }
+  saveProducts();
+
+  s.customer = document.getElementById('editSaleCustomer').value.trim();
+  s.productId = newProductId;
+  s.productName = newProduct? newProduct.name : s.productName;
+  s.cost = newProduct? newProduct.cost : s.cost;
+  s.qty = newQty; s.price = newPrice;
+  s.date = newDate? new Date(newDate).toISOString() : s.date;
+  s.notes = document.getElementById('editSaleNotes').value.trim();
+  const newCampaignId = document.getElementById('editSaleCampaign').value || null;
+  const newCampaign = newCampaignId ? campaigns.find(c=>c.id===newCampaignId) : null;
+  s.campaignId = newCampaign? newCampaign.id : null;
+  s.campaignName = newCampaign? newCampaign.name : null;
+  saveSales();
+  renderProducts(); renderSalesTable(); renderDashboard(); renderCampaigns();
+  closeModal(); toast('تم حفظ التعديلات','ok');
+}
+function deleteSale(id){
+  confirmDialog('حذف عملية البيع', 'هل أنت متأكد من حذف هذه العملية؟ سيتم إعادة الكمية إلى المخزون إن كان محدداً.', ()=>{
+    const s = sales.find(x=>x.id===id);
+    if(s){
+      const p = products.find(x=>x.id===s.productId);
+      if(p && p.stock!==null && p.stock!==undefined){ p.stock = Math.round((p.stock+s.qty)*100)/100; saveProducts(); renderProducts(); }
+    }
+    sales = sales.filter(x=>x.id!==id);
+    saveSales(); renderSalesTable(); renderDashboard(); renderCampaigns();
+    toast('تم حذف العملية','ok');
+  });
+}
+
+/* ================= EXPENSES ================= */
+document.getElementById('expDate').value = todayStr();
+document.getElementById('expenseForm').addEventListener('submit', e=>{
+  e.preventDefault();
+  const desc = document.getElementById('expDesc').value.trim();
+  const amount = parseFloat(document.getElementById('expAmount').value);
+  const date = document.getElementById('expDate').value || todayStr();
+  if(!desc){ toast('الرجاء إدخال وصف المصروف','err'); return; }
+  if(isNaN(amount) || amount<0){ toast('الرجاء إدخال مبلغ صحيح','err'); return; }
+  expenses.push({ id: uid(), desc, amount, date });
+  saveExpenses();
+  document.getElementById('expenseForm').reset();
+  document.getElementById('expDate').value = todayStr();
+  renderExpenses(); renderDashboard();
+  toast('تم حفظ المصروف','ok');
+});
+function renderExpenses(){
+  const body = document.getElementById('expensesBody');
+  const list = [...expenses].sort((a,b)=>new Date(b.date)-new Date(a.date));
+  if(list.length===0){
+    body.innerHTML = `<tr><td colspan="4"><div class="empty-state"><div class="ic">💸</div>لا توجد مصاريف مسجلة.</div></td></tr>`;
+    return;
+  }
+  body.innerHTML = list.map(e=>`
+    <tr>
+      <td class="small">${fmtDateOnly(e.date+'T12:00:00')}</td>
+      <td>${escapeHtml(e.desc)}</td>
+      <td class="cell-num tone-red">${money(e.amount)}</td>
+      <td class="actions-cell"><button class="btn btn-sm btn-danger" onclick="deleteExpense('${e.id}')">حذف</button></td>
+    </tr>
+  `).join('');
+}
+function deleteExpense(id){
+  confirmDialog('حذف المصروف', 'هل أنت متأكد من حذف هذا المصروف؟', ()=>{
+    expenses = expenses.filter(e=>e.id!==id);
+    saveExpenses(); renderExpenses(); renderDashboard();
+    toast('تم حذف المصروف','ok');
+  });
+}
+
+/* ================= REPORTS ================= */
+document.querySelectorAll('#reportTabs .tab').forEach(t=>{
+  t.addEventListener('click', ()=>{
+    document.querySelectorAll('#reportTabs .tab').forEach(x=>x.classList.remove('active'));
+    t.classList.add('active');
+    currentReportType = t.dataset.r;
+    renderReportControls();
+    renderReport();
+  });
+});
+let reportAnchorDate = todayStr();
+function renderReportControls(){
+  const el = document.getElementById('reportControls');
+  if(currentReportType==='day'){
+    el.innerHTML = `<div class="field"><label>اختر اليوم</label><input type="date" id="repDay" value="${reportAnchorDate}"></div>`;
+    document.getElementById('repDay').addEventListener('input', e=>{ reportAnchorDate=e.target.value; renderReport(); });
+  } else if(currentReportType==='week'){
+    el.innerHTML = `
+      <button class="btn btn-sm" id="weekPrev">◀ السابق</button>
+      <div class="field"><label>أسبوع يحتوي على</label><input type="date" id="repWeek" value="${reportAnchorDate}"></div>
+      <button class="btn btn-sm" id="weekNext">التالي ▶</button>`;
+    document.getElementById('repWeek').addEventListener('input', e=>{ reportAnchorDate=e.target.value; renderReport(); });
+    document.getElementById('weekPrev').addEventListener('click', ()=>{ const d=new Date(reportAnchorDate); d.setDate(d.getDate()-7); reportAnchorDate=d.toISOString().slice(0,10); renderReportControls(); renderReport(); });
+    document.getElementById('weekNext').addEventListener('click', ()=>{ const d=new Date(reportAnchorDate); d.setDate(d.getDate()+7); reportAnchorDate=d.toISOString().slice(0,10); renderReportControls(); renderReport(); });
+  } else if(currentReportType==='month'){
+    el.innerHTML = `<div class="field"><label>اختر الشهر</label><input type="month" id="repMonth" value="${reportAnchorDate.slice(0,7)}"></div>`;
+    document.getElementById('repMonth').addEventListener('input', e=>{ reportAnchorDate=e.target.value+'-01'; renderReport(); });
+  } else {
+    el.innerHTML = `
+      <div class="field"><label>من تاريخ</label><input type="date" id="repFrom" value="${reportAnchorDate}"></div>
+      <div class="field"><label>إلى تاريخ</label><input type="date" id="repTo" value="${todayStr()}"></div>`;
+    document.getElementById('repFrom').addEventListener('input', renderReport);
+    document.getElementById('repTo').addEventListener('input', renderReport);
+  }
+}
+function getReportRange(){
+  const anchor = new Date(reportAnchorDate+'T12:00:00');
+  if(currentReportType==='day') return [startOfDay(anchor), endOfDay(anchor)];
+  if(currentReportType==='week') return [startOfWeek(anchor), endOfWeek(anchor)];
+  if(currentReportType==='month') return [startOfMonth(anchor), endOfMonth(anchor)];
+  const from = document.getElementById('repFrom') ? new Date(document.getElementById('repFrom').value+'T12:00:00') : anchor;
+  const to = document.getElementById('repTo') ? new Date(document.getElementById('repTo').value+'T12:00:00') : anchor;
+  return [startOfDay(from), endOfDay(to)];
+}
+function renderReport(){
+  const [from,to] = getReportRange();
+  const list = sales.filter(s=>{ const d=new Date(s.date); return d>=from && d<=to; }).sort((a,b)=>new Date(a.date)-new Date(b.date));
+  const totals = computeTotals(list);
+  const expTotal = expensesInRange(from,to);
+  const net = totals.profit - expTotal;
+
+  const byProduct = {};
+  list.forEach(s=>{
+    if(!byProduct[s.productName]) byProduct[s.productName] = {qty:0, profit:0, revenue:0};
+    byProduct[s.productName].qty += s.qty;
+    byProduct[s.productName].profit += (s.price-s.cost)*s.qty;
+    byProduct[s.productName].revenue += s.price*s.qty;
+  });
+  const top = Object.entries(byProduct).sort((a,b)=>b[1].profit-a[1].profit).slice(0,5);
+
+  const rangeLabel = `${fmtDateOnly(from)} — ${fmtDateOnly(to)}`;
+
+  document.getElementById('reportOutput').innerHTML = `
+    <div class="card" style="margin-bottom:16px;">
+      <div class="small muted">الفترة المشمولة بالتقرير</div>
+      <h3 style="margin-top:4px;">${rangeLabel}</h3>
+    </div>
+    <div class="grid cols-4">
+      <div class="card stat-card"><div class="label">عدد العمليات</div><div class="value tone-teal">${totals.count}</div></div>
+      <div class="card stat-card"><div class="label">إجمالي المبيعات</div><div class="value tone-teal">${money(totals.revenue)}</div></div>
+      <div class="card stat-card"><div class="label">إجمالي الربح</div><div class="value tone-green">${money(totals.profit)}</div></div>
+      <div class="card stat-card"><div class="label">صافي الربح (بعد المصاريف)</div><div class="value tone-gold">${money(net)}</div><div class="hint" style="margin-top:6px;">مصاريف الفترة: ${money(expTotal)}</div></div>
+    </div>
+
+    <div class="grid cols-2" style="margin-top:16px;align-items:start;">
+      <div class="card">
+        <h3 style="margin-bottom:10px;">الأكثر ربحاً</h3>
+        ${top.length===0? `<p class="muted small">لا توجد بيانات في هذه الفترة.</p>` : `<ul class="top-products">${top.map((t,i)=>`<li><span><span class="rank">${i+1}</span>${escapeHtml(t[0])}</span><span class="tone-green" style="font-weight:700;">${money(t[1].profit)}</span></li>`).join('')}</ul>`}
+      </div>
+      <div class="card">
+        <h3 style="margin-bottom:10px;">ملخص التكاليف</h3>
+        <div class="top-products">
+          <li><span>تكلفة البضاعة المباعة</span><span class="tone-red" style="font-weight:700;">${money(totals.cost)}</span></li>
+          <li><span>المصاريف التشغيلية</span><span class="tone-red" style="font-weight:700;">${money(expTotal)}</span></li>
+          <li><span>هامش الربح</span><span style="font-weight:700;">${totals.revenue>0? Math.round((totals.profit/totals.revenue)*100):0}%</span></li>
+        </div>
+      </div>
+    </div>
+
+    <div class="section-head"><h3>تفاصيل عمليات الفترة</h3></div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>التاريخ</th><th>الزبون</th><th>المنتج</th><th>الكمية</th><th>سعر البيع</th><th>الإجمالي</th><th>الربح</th></tr></thead>
+        <tbody>
+        ${list.length===0? `<tr><td colspan="7"><div class="empty-state"><div class="ic">📊</div>لا توجد عمليات بيع في هذه الفترة.</div></td></tr>` :
+          list.map(s=>`<tr>
+            <td class="small">${fmtDateDisplay(s.date)}</td>
+            <td>${escapeHtml(s.customer||'زبون نقدي')}</td>
+            <td>${escapeHtml(s.productName)}</td>
+            <td class="cell-num">${fmt(s.qty)}</td>
+            <td class="cell-num">${money(s.price)}</td>
+            <td class="cell-num">${money(s.price*s.qty)}</td>
+            <td class="cell-num tone-green">${money((s.price-s.cost)*s.qty)}</td>
+          </tr>`).join('')}
+        </tbody>
+      </table>
+    </div>
+  `;
+  window._lastReport = {list, totals, expTotal, net, rangeLabel};
+}
+document.getElementById('btnPrintReport').addEventListener('click', ()=>{
+  document.querySelectorAll('.page.active').forEach(p=>p.classList.add('printing'));
+  window.print();
+  setTimeout(()=>document.querySelectorAll('.printing').forEach(p=>p.classList.remove('printing')), 500);
+});
+document.getElementById('btnCsvReport').addEventListener('click', ()=>{
+  const r = window._lastReport;
+  if(!r || r.list.length===0){ toast('لا توجد بيانات لتصديرها','err'); return; }
+  let csv = '\uFEFF' + ['التاريخ','الزبون','المنتج','الكمية','سعر البيع','الإجمالي','الربح'].join(',') + '\n';
+  r.list.forEach(s=>{
+    const row = [fmtDateDisplay(s.date), s.customer||'زبون نقدي', s.productName, s.qty, s.price, s.price*s.qty, (s.price-s.cost)*s.qty]
+      .map(v=>`"${String(v).replace(/"/g,'""')}"`).join(',');
+    csv += row + '\n';
+  });
+  csv += `\n"الإجمالي",,,,,"${r.totals.revenue}","${r.totals.profit}"\n`;
+  csv += `"صافي الربح بعد المصاريف",,,,,,"${r.net}"\n`;
+  downloadBlob(csv, `تقرير-المبيعات-${todayStr()}.csv`, 'text/csv;charset=utf-8');
+});
+
+/* ================= BACKUP ================= */
+document.getElementById('btnExportJson').addEventListener('click', ()=>{
+  const data = { products, sales, expenses, campaigns, settings, exportedAt: new Date().toISOString() };
+  downloadBlob(JSON.stringify(data, null, 2), `نسخة-احتياطية-${todayStr()}.json`, 'application/json');
+  toast('تم تنزيل النسخة الاحتياطية','ok');
+});
+document.getElementById('importFile').addEventListener('change', e=>{
+  const file = e.target.files[0]; if(!file) return;
+  confirmDialog('استيراد نسخة احتياطية', 'سيتم استبدال جميع بياناتك الحالية بمحتوى هذا الملف. هل تريد المتابعة؟', ()=>{
+    const reader = new FileReader();
+    reader.onload = async ()=>{
+      try{
+        const data = JSON.parse(reader.result);
+        products = Array.isArray(data.products)? data.products : [];
+        sales = Array.isArray(data.sales)? data.sales : [];
+        expenses = Array.isArray(data.expenses)? data.expenses : [];
+        campaigns = Array.isArray(data.campaigns)? data.campaigns : [];
+        settings = data.settings && typeof data.settings==='object' ? data.settings : settings;
+        await Promise.all([saveProducts(), saveSales(), saveExpenses(), saveCampaigns(), saveSettings()]);
+        document.getElementById('settingsCurrency').value = settings.currency || 'د.ع';
+        renderAll();
+        toast('تم استيراد البيانات بنجاح','ok');
+      }catch(err){ toast('ملف غير صالح، تعذّر الاستيراد','err'); }
+    };
+    reader.readAsText(file);
+  }, ()=>{ e.target.value=''; });
+});
+document.getElementById('btnSaveSettings').addEventListener('click', ()=>{
+  settings.currency = document.getElementById('settingsCurrency').value.trim() || 'د.ع';
+  saveSettings();
+  renderAll();
+  toast('تم حفظ الإعدادات','ok');
+});
+document.getElementById('btnResetAll').addEventListener('click', ()=>{
+  confirmDialog('حذف جميع البيانات', 'هذا الإجراء سيحذف جميع المنتجات والمبيعات والمصاريف نهائياً ولا يمكن التراجع عنه. هل أنت متأكد؟', ()=>{
+    products=[]; sales=[]; expenses=[]; campaigns=[];
+    saveProducts(); saveSales(); saveExpenses(); saveCampaigns();
+    renderAll();
+    toast('تم حذف جميع البيانات','ok');
+  });
+});
+
+/* ================= MODAL / CONFIRM ================= */
+function openModal(){ document.getElementById('modalOverlay').classList.add('open'); }
+function closeModal(){ document.getElementById('modalOverlay').classList.remove('open'); }
+document.getElementById('modalClose').addEventListener('click', closeModal);
+document.getElementById('modalOverlay').addEventListener('click', e=>{ if(e.target.id==='modalOverlay') closeModal(); });
+
+function confirmDialog(title, msg, onYes, onNo){
+  document.getElementById('modalTitle').textContent = title;
+  document.getElementById('modalBody').innerHTML = `<p>${escapeHtml(msg)}</p>`;
+  document.getElementById('modalFoot').innerHTML = `
+    <button class="btn" id="cdNo">إلغاء</button>
+    <button class="btn btn-danger" id="cdYes">تأكيد</button>
+  `;
+  openModal();
+  document.getElementById('cdYes').onclick = ()=>{ closeModal(); onYes && onYes(); };
+  document.getElementById('cdNo').onclick = ()=>{ closeModal(); onNo && onNo(); };
+}
+
+/* ================= INIT ================= */
+document.getElementById('saleDate').value = nowLocalInputValue();
+renderReportControls();
+loadAll();
+</script>
+</body>
+</html>
