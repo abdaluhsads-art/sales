@@ -584,17 +584,17 @@ let currentReportType = 'day';
 const WEEKDAYS = ['الأحد','الإثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
 
 /* ================= STORAGE ================= */
+/* يستخدم localStorage المتصفح العادي حتى تُحفظ البيانات فعلياً وتبقى بعد تحديث الصفحة */
 async function safeGet(key, fallback){
   try{
-    const r = await window.storage.get(key, false);
-    return r && r.value ? JSON.parse(r.value) : fallback;
+    const raw = localStorage.getItem(key);
+    return raw ? JSON.parse(raw) : fallback;
   }catch(e){ return fallback; }
 }
 async function persist(key, value){
   try{
-    const r = await window.storage.set(key, JSON.stringify(value), false);
-    if(!r) toast('تعذّر حفظ البيانات، حاول مجدداً','err');
-  }catch(e){ toast('حدث خطأ أثناء الحفظ','err'); }
+    localStorage.setItem(key, JSON.stringify(value));
+  }catch(e){ toast('حدث خطأ أثناء الحفظ، ربما امتلأت مساحة التخزين','err'); }
 }
 async function loadAll(){
   products = await safeGet('stk_products', []);
